@@ -12,7 +12,7 @@ son los prompts, los skills y unos pocos scripts. (`CLAUDE.md` solo importa este
 - `skills/` — un skill por stack (`react-web`, `flutter`, `swift-ios`,
   `android-compose`, `spring-boot`) y `ponytail`.
 - `scripts/verify.sh`, `scripts/scan.sh` — verificación y escáneres deterministas.
-- `scripts/graph.sh` — grafo de código con graphify (obligatorio; el flujo se detiene sin él). Cómo consultar el grafo y token-goat vive solo en `agents/scout.md`.
+- `scripts/graph.sh` — grafo de conocimiento con graphify: código + documentación, comunidades con nombre (obligatorio; si falla el LLM sigue en modo código). Cómo consultar el grafo y token-goat vive solo en `agents/scout.md`.
 - `scripts/state.sh` — estado de cada corrida (`.agentflow/state/<id>.state`), la base del relevo entre modelos.
 - `scripts/version.sh` — compara la versión en uso con GitHub y detecta scripts viejos en un repo.
 - `hooks/security-check.sh` — guardrail PreToolUse; entiende el formato de Claude Code y el de Antigravity.
