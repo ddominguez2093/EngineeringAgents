@@ -35,7 +35,7 @@ Para seguir en otra máquina: haz push de la rama `feature/<id>` y copia `.agent
 (el estado es local; no va a git).
 
 ## Qué no se traduce solo
-- **Permisos** (`permissions.allow/deny` de Claude): Antigravity usa su propia política de ejecución. El hook de seguridad cubre `rm -rf` sobre raíz/home, `curl | sh`, force-push a ramas principales y archivos de secretos (incl. `.key`); lo demás de tu `deny` (p. ej. `psql ... production`) hay que configurarlo en Antigravity.
+- **Permisos** (`permissions.allow/deny` de Claude): Antigravity usa su propia política de ejecución. El hook de seguridad cubre `rm -rf` sobre raíz/home, `curl | sh`, force-push a ramas principales o sin rama explícita, y archivos de secretos (incl. `.key`); lo demás de tu `deny` (p. ej. `psql ... production`) hay que configurarlo en Antigravity.
 - **Hooks distintos de `PreToolUse`** (PostToolUse, etc.): el payload es otro; se reportan como no convertidos.
 - **Modelo por invocación**: en Claude, el carril profundo sube a `opus` al invocar. En Antigravity el modelo lo fija cada agente (`pro` para todos salvo scout y verifier).
 - **MCP de Atlassian**: se configura en Antigravity.

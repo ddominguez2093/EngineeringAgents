@@ -1,7 +1,7 @@
 flowchart TD
     A([/eng-flow tarea]) --> T{Triage}
     T -->|rápido| Q[Sesión principal<br/>hace el cambio]
-    Q --> QV[verify.sh --quick] --> PR
+    Q --> QV[verify.sh --quick] --> QS[scan.sh] --> PR
 
     T -->|estándar| P[planner · sonnet]
     T -->|profundo| PO[planner · opus]

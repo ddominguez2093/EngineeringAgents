@@ -58,7 +58,11 @@ cada etapa y al terminar**, deja el estado al día:
 2. Corre `.agentflow/verify.sh --quick <base>`. Si falla, arregla una vez.
 3. Si al trabajar descubres que no era tan simple (más archivos, lógica de negocio,
    algo de la lista del carril profundo), detente y sube de carril.
-4. Commit y PR en borrador (paso final).
+4. Haz commit y después corre `.agentflow/scan.sh <base>` (gitleaks solo ve commits).
+   Ante un hallazgo alto o crítico, corrige una vez con `git commit --amend` (un secreto
+   en un commit previo sigue contando), repite los pasos 2 y 4; si persiste, detente sin
+   hacer push. Un escáner ausente se anota en el PR; no cuenta como limpio.
+5. PR en borrador (paso final).
 
 ## Carril estándar
 1. **Plan.** Invoca `planner` con la tarea. Si no sabes dónde vive el código y el

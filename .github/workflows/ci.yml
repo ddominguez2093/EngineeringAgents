@@ -46,6 +46,8 @@ jobs:
         with:
           persist-credentials: false
       - run: tests/hooks.sh
+      - run: tests/security-check.test.sh
+        if: ${{ !cancelled() }}
       - run: tests/scripts.sh
         if: ${{ !cancelled() }}
       - run: tests/sync.sh

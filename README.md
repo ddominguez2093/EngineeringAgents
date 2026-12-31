@@ -99,7 +99,7 @@ puedes seguir en Antigravity (o en otro modelo) con `/eng-resume`. Instalación 
 
 | Carril | Para qué | Qué corre |
 |---|---|---|
-| **rápido** | Cambio localizado y evidente | La sesión principal hace el cambio y corre la verificación. Sin subagentes. |
+| **rápido** | Cambio localizado y evidente | La sesión principal hace el cambio y corre la verificación y los escáneres. Sin subagentes. |
 | **estándar** | Una feature o un bug normal | Plan → implementación con pruebas por subtask → verificación → revisión → escáneres. |
 | **profundo** | Auth, pagos, datos personales, migraciones, APIs públicas, varios stacks | Lo anterior con aprobación tuya del diseño y revisión de seguridad dedicada. |
 

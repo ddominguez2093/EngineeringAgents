@@ -116,6 +116,138 @@ is_secret() {
 # rm recursivo cuyo objetivo es la raiz o el home (con o sin comillas, con o sin /*).
 RM_RE='(^|[;&|[:space:]])rm[[:space:]]+(-[a-zA-Z]+[[:space:]]+)*-[a-zA-Z]*[rR][a-zA-Z]*[[:space:]]+(-[a-zA-Z]+[[:space:]]+)*(--[[:space:]]+)?["'"'"']?(/|~|\$HOME|\$\{HOME\})/?\*?["'"'"']?([[:space:]]|;|&|$)'
 
+# Separa un comando de shell en palabras (respeta comillas, $(...), heredocs y
+# `bash -c`) para no confundir un mensaje de commit con un comando. Imprime:
+#   R <palabra>   posible archivo que el comando lee
+#   F <destino>   destino de un force-push; "?" si no nombra una rama literal
+# No cubre interpretes (python -c, node -e) ni rutas armadas con variables.
+inspect_command() {
+  LC_ALL=C awk '
+  function base(w) { sub(/^.*\//, "", w); return w }
+  function add(d) {
+    if (!has[d]) return
+    if (redir[d] == "<") print "R " cur[d]
+    else if (redir[d] == "") W[d, ++n[d]] = cur[d]
+    redir[d] = ""; cur[d] = ""; has[d] = 0
+  }
+  function reset(d) { n[d] = 0; cur[d] = ""; has[d] = 0; redir[d] = ""; q[d] = "" }
+  function flush(d) { add(d); command(d); n[d] = 0; redir[d] = "" }
+  function command(d,   i, c, w, last, skip) {
+    for (i = 1; i <= n[d]; i++) {
+      w = W[d, i]
+      if (w ~ /^[A-Za-z_][A-Za-z0-9_]*=/ || w ~ /^(if|then|elif|else|while|until|do|!|[{])$/) continue
+      break
+    }
+    # Envoltorios: salta sus opciones hasta el primer comando que interesa.
+    if (base(W[d, i]) ~ /^(sudo|env|command|exec|xargs|time|timeout|nohup|nice)$/ && i <= n[d])
+      while (++i <= n[d] && base(W[d, i]) !~ known) ;
+    if (i > n[d]) return
+    c = base(W[d, i])
+    if (c ~ shells) { for (i++; i <= n[d]; i++) if (W[d, i] ~ /[ \t\n]/) scan(W[d, i], d + 1); return }
+    if (c == "git") { push(d, i + 1); return }
+    if (c !~ readers) return
+    last = n[d]
+    if (c ~ /^(cp|scp|rsync)$/) last--             # el ultimo es el destino
+    skip = (c ~ /^(e?grep|fgrep|rg|sed|g?awk|jq)$/) # el primero es el patron
+    for (i++; i <= last; i++) {
+      w = W[d, i]
+      if (w ~ /^-/) { if (c !~ /^(jq|g?awk)$/ && w ~ /^(-[a-zA-Z]*e.+|--(regexp|expression)=.*)$/) skip = 0; continue }
+      if (skip) { skip = 0; continue }
+      print "R " w
+    }
+  }
+  function push(d, i,   w, force, all, pos, refs, r, dst) {
+    for (; i <= n[d] && W[d, i] ~ /^-/; i++)
+      if (W[d, i] ~ /^(-C|-c|--git-dir|--work-tree|--namespace)$/) i++
+    if (W[d, i] != "push" || i > n[d]) return
+    for (i++; i <= n[d]; i++) {
+      w = W[d, i]
+      if (w ~ /^(-o|--push-option|--repo|--receive-pack|--exec)$/) { i++; continue }
+      if (w == "--mirror") { force = 1; all = 1 }
+      else if (w ~ /^--(all|branches)$/) all = 1
+      else if (w ~ /^(--force|--force-with-lease(=.*)?|-[a-zA-Z]*f[a-zA-Z]*)$/) force = 1
+      else if (w !~ /^-/ && ++pos > 1) refs[pos - 1] = w
+    }
+    if (force && (all || pos < 2)) print "F ?"
+    for (r = 1; r < pos; r++) {
+      dst = refs[r]
+      if (!force && dst !~ /^[+]/) continue
+      sub(/^[+]/, "", dst); sub(/^.*:/, "", dst); sub(/^refs\/heads\//, "", dst)
+      print "F " (dst ~ /^(HEAD|@)?$|[$*]/ ? "?" : dst)
+    }
+  }
+  # Cada $(...), (...) o `...` abre un nivel propio y al cerrar sigue el de afuera.
+  function scan(s, d,   i, L, ch, two, top, nh, h, hd, sh, dash, e, line, body, j, t, start, found) {
+    top = d; reset(d); L = length(s)
+    for (i = 1; i <= L; i++) {
+      ch = substr(s, i, 1); two = substr(s, i, 2)
+      if (q[d] == SQ) { if (ch == SQ) q[d] = ""; else cur[d] = cur[d] ch; continue }
+      if (ch == "\\") {
+        t = substr(s, ++i, 1)
+        if (t == "\n") continue
+        if (q[d] == "\"" && t !~ /["\\$`]/) cur[d] = cur[d] ch
+        cur[d] = cur[d] t; has[d] = 1; continue
+      }
+      if (ch == "`" && d > top && open[d] == "`") { flush(d); d--; continue }
+      if (two == "$(" || ch == "`") {
+        cur[d] = cur[d] "$"; has[d] = 1
+        if (ch != "`") i++
+        open[++d] = ch; reset(d); continue
+      }
+      if (q[d] == "\"") { if (ch == "\"") q[d] = ""; else cur[d] = cur[d] ch; continue }
+      if (ch == "\"" || ch == SQ) { q[d] = ch; has[d] = 1; continue }
+      if (ch == "(") { add(d); open[++d] = ch; reset(d); continue }
+      if (ch == ")") { flush(d); if (d > top) d--; continue }
+      if (ch == "#" && !has[d]) { while (i < L && substr(s, i + 1, 1) != "\n") i++; continue }
+      if (substr(s, i, 3) == "<<<") { add(d); redir[d] = ">"; i += 2; continue }
+      if (two == "<<") {
+        add(d); i += 2; dash = 0
+        if (substr(s, i, 1) == "-") { dash = 1; i++ }
+        while (substr(s, i, 1) ~ /[ \t]/) i++
+        for (t = ""; i <= L && (ch = substr(s, i, 1)) !~ /[ \t\n;|&<>()]/; i++) if (ch !~ /["\\]/ && ch != SQ) t = t ch
+        i--; h[++nh] = t; hd[nh] = dash; sh[nh] = (base(W[d, 1]) ~ shells && n[d] > 0)
+        continue
+      }
+      if (ch == "<" || ch == ">") {
+        add(d); redir[d] = ch
+        while (substr(s, i + 1, 1) ~ /[>&|]/) i++
+        continue
+      }
+      if (ch ~ /[;|&\n]/) {
+        flush(d)
+        if (ch == "\n" && nh) {      # cuerpo de heredoc: es texto, salvo que lo lea un shell
+          for (j = 1; j <= nh; j++) {
+            body = ""; start = i; found = 0
+            while (i < L) {
+              t = substr(s, i + 1); e = index(t, "\n")
+              line = e ? substr(t, 1, e - 1) : t
+              i += length(line) + (e ? 1 : 0)
+              if (hd[j]) sub(/^\t+/, "", line)
+              if (line == h[j]) { found = 1; break }
+              body = body line "\n"
+            }
+            if (!found) { i = start; break }   # no era heredoc, p. ej. $((1<<2))
+            if (sh[j]) scan(body, d + 1)
+          }
+          nh = 0
+        }
+        continue
+      }
+      if (ch ~ /[ \t\r]/) { add(d); continue }
+      cur[d] = cur[d] ch; has[d] = 1
+    }
+    for (; d >= top; d--) flush(d)
+  }
+  BEGIN {
+    SQ = "\047"
+    shells = "^(ba|z|da)?sh$|^eval$"
+    readers = "^(cat|tac|nl|head|tail|less|more|bat|od|xxd|hexdump|strings|base64|sort|uniq|cut|paste|diff|source|[.]|cp|scp|rsync|e?grep|fgrep|rg|sed|g?awk|jq)$"
+    known = shells "|^git$|" readers
+  }
+  { all = all $0 "\n" }
+  END { scan(all, 1) }'
+}
+
 case "$TOOL" in
   Bash)
     CMD="$(field tool_input.command toolCall.args.CommandLine)"
@@ -129,6 +261,19 @@ case "$TOOL" in
        && grep -qE '\b(main|master|develop)\b' <<< "$CMD"; then
       deny "Force-push a main/master/develop bloqueado."
     fi
+    FOUND="$(printf '%s' "$CMD" | inspect_command)"
+    if grep -qE '^F (main|master|develop)$' <<< "$FOUND"; then
+      deny "Force-push a main/master/develop bloqueado."
+    fi
+    if grep -qE '^F \?$' <<< "$FOUND"; then
+      deny "Force-push sin rama explicita bloqueado: podria caer en main. Nombra la rama: git push --force-with-lease origin feature/<id>."
+    fi
+    while IFS= read -r FILE; do
+      # "cat .env*" tambien lee .env: se quita el comodin final antes de comparar.
+      if [ -n "$FILE" ] && is_secret "${FILE%\*}"; then
+        deny "Lectura de archivo de secretos bloqueada ($FILE). Los agentes no leen credenciales."
+      fi
+    done <<< "$(printf '%s\n' "$FOUND" | sed -n 's/^R //p')"
     if grep -qE '\b(chmod|chown)[[:space:]]+-R[[:space:]]+777' <<< "$CMD"; then
       deny "Permisos 777 recursivos bloqueados."
     fi

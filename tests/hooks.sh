@@ -46,7 +46,7 @@ run_guardrail "[jq]"
 
 # Sin jq (comun en Windows) el hook usa Python: mismo resultado.
 mkdir "$TMP/nojq"
-for t in bash cat grep tr dirname mkdir python3; do ln -s "$(command -v "$t")" "$TMP/nojq/$t"; done
+for t in bash cat grep awk sed tr dirname mkdir python3; do ln -s "$(command -v "$t")" "$TMP/nojq/$t"; done
 OLD_PATH="$PATH"
 # shellcheck disable=SC2123  # se reemplaza a proposito
 PATH="$TMP/nojq"

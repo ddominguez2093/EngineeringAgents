@@ -107,7 +107,7 @@ Ver `docs/ANTIGRAVITY.md`.
 ## Guardrails del propio sistema
 - Mínimo privilegio: `scout`, `reviewer` y `guardian` no editan; `verifier` solo ejecuta.
 - El hook `PreToolUse` bloquea `rm` recursivo sobre la raíz o el home, descarga y
-  ejecución directa, force-push a ramas principales y el acceso a archivos de secretos.
+  ejecución directa, force-push a ramas principales o sin rama explícita, y el acceso a archivos de secretos.
 - El trabajo va en `feature/<id>` y termina en un PR en borrador. El merge es humano.
 
 ## Extender

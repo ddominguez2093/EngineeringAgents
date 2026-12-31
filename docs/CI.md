@@ -6,7 +6,7 @@
 | `security.yml` | cada PR | `scan.sh` del plugin: gitleaks, semgrep y trivy sobre el cambio. Falla con hallazgos o si falta un escáner | `contents: read` |
 | `pr-review.yml` | PR listo para revisión (no borrador), **solo si lo activas** | Claude revisa con los criterios de `reviewer.md` y `guardian.md` y deja un comentario | leer en el job con IA; `pull-requests: write` solo en el que comenta |
 
-En local, con `jq`, `shellcheck` y `actionlint` instalados: `for t in tests/{lint,hooks,scripts,sync}.sh; do "$t"; done`
+En local, con `jq`, `shellcheck` y `actionlint` instalados: `for t in tests/{lint,hooks,security-check.test,scripts,sync}.sh; do "$t"; done`
 
 ## Activar el revisor
 
