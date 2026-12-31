@@ -31,6 +31,7 @@ son los prompts, los skills y unos pocos scripts. (`CLAUDE.md` solo importa este
 - No pongas en un agente o comando nada que solo exista en Claude Code sin decirlo: el
   generador sabe traducir `Read/Grep/Glob/Edit/Write/Bash/Skill`, `model` y `$ARGUMENTS`.
 - Tras tocar un script o el hook, pruébalo: `bash -n`, y `verify.sh --list --all` en un repo real.
+  Si es el hook, corre también `tests/security-check.test.sh`.
   Tras tocar el generador, corre `scripts/sync-antigravity.sh --dry-run <repo>`.
 - Cada release cambia `version` en `plugin.json`; sin eso Claude Code no baja los commits.
 
