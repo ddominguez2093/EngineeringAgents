@@ -69,6 +69,18 @@ Read acotado. Los dos orientan; el código se confirma leyendo el fragmento exac
   el cuerpo se carga cuando el agente va a tocar ese tipo de archivo.
 - **`context.md` es corto** (máximo 120 líneas) y solo tiene hechos del proyecto.
 
+## Memoria entre tickets
+- **Qué es.** `.agentflow/memory.md`, una línea por recuerdo (`tipo | ticket | rutas | qué y por
+  qué`): decisiones, convenciones y aprendizajes que el código no dice. `context.md` describe
+  cómo es el proyecto hoy; la memoria, por qué, y qué ya se respondió.
+- **Por qué un archivo y no graphify.** `graphify-out/` es local y queda fuera de git, y su
+  memoria (`save-result`) no aparece en `graphify query`. El archivo viaja con el repo y se
+  corrige en el PR. graphify aporta las rutas: qué depende de lo que se toca.
+- **Se lee por ruta, no entera.** `memory.sh find` devuelve máximo 10 líneas, sin LLM. Consulta
+  solo el `planner`, que copia al plan lo que aplica; los demás ya leen el plan.
+- **Se escribe poco.** Máximo tres por ticket y normalmente cero o uno: una memoria llena de
+  resúmenes cuesta tokens y esconde lo útil. Un fallo de la memoria no detiene el flujo.
+
 ## Qué sube la calidad del código
 - **El plan es el contrato.** Cada subtask dice qué archivos toca, qué debe cumplir
   y qué pruebas lo demuestran. El coder no adivina y el revisor tiene contra qué comparar.

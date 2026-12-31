@@ -52,8 +52,18 @@ cada etapa y al terminar**, deja el estado al día:
 - Los contadores de loops viven en el estado, no en tu memoria: léelos con
   `state.sh get` antes de decidir si queda una vuelta.
 
+## Memoria (entre tickets)
+`.agentflow/memory.md` guarda lo que un ticket futuro necesita y el código no dice. La
+consulta el `planner` (tú, solo en el carril rápido); si contradice al código, manda el código.
+Guarda en cuanto ocurra una respuesta de negocio, una decisión de diseño aprobada por la
+persona, o un aprendizaje comprobado en la corrida (DECISIONES del `coder`, un bloqueante que se repetiría):
+`.agentflow/memory.sh add <decision|convencion|aprendizaje> <id> '<rutas o globs, separadas por coma>' '<qué y por qué, en una línea>'`
+- Lo normal es cero o uno por ticket. Nunca un resumen del ticket, secretos ni datos personales.
+- Si reemplaza a un recuerdo anterior, borra ese con `memory.sh rm <línea>` (la da `find`).
+- Haz commit de `.agentflow/memory.md` en `feature/<id>` antes de los escáneres. Si `memory.sh` falla, anótalo en el PR y sigue.
+
 ## Carril rápido
-1. Crea la rama `feature/<id>`. Haz el cambio tú mismo, cargando el skill del stack
+1. Corre `.agentflow/memory.sh find <archivos a tocar> <palabras del tema>`. Crea la rama `feature/<id>`. Haz el cambio tú mismo, cargando el skill del stack
    si vas a escribir lógica. Incluye o ajusta la prueba que lo cubre.
 2. Corre `.agentflow/verify.sh --quick <base>`. Si falla, arregla una vez.
 3. Si al trabajar descubres que no era tan simple (más archivos, lógica de negocio,
@@ -99,7 +109,7 @@ cada etapa y al terminar**, deja el estado al día:
 ## Paso final: PR en borrador
 `git push -u origin feature/<id>` y `gh pr create --draft` con: qué se hizo, el
 carril usado, el resultado de la verificación, los veredictos de revisión y
-seguridad, los hallazgos menores pendientes y lo que quedó fuera de alcance.
+seguridad, los hallazgos menores pendientes, los recuerdos agregados o borrados y lo que quedó fuera de alcance.
 **El merge lo hace una persona.** Cierra con máximo 6 líneas y la URL del PR.
 
 ## Cuándo detenerte

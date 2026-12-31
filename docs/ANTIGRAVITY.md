@@ -17,7 +17,7 @@ Es idempotente: repítelo cada vez que actualices el plugin. Genera, sin tocar t
 | `.agents/skills/` | Skills por stack, los tuyos de `.claude/skills`, y `/eng-flow`, `/eng-resume`, `/eng-context`, `/eng-graph`, `/eng-version`. |
 | `.agents/rules/` | Tus `.claude/rules/*.md` con el `trigger` que Antigravity exige: `paths:` → `glob`; sin frontmatter → `always_on`. **Sin `trigger`, Antigravity descarta la regla sin avisar.** |
 | `.agents/hooks.json` | El guardrail de seguridad y tus hooks `PreToolUse` de `.claude/settings.json`, vía `claude-hook-adapter.sh`. |
-| `.agentflow/` | `verify.sh`, `scan.sh`, `graph.sh`, `state.sh`, `version.sh`, hooks. |
+| `.agentflow/` | `verify.sh`, `scan.sh`, `graph.sh`, `state.sh`, `memory.sh`, `version.sh`, hooks. |
 | `AGENTS.md` | Bloque con el flujo; si hay `CLAUDE.md`, lo incluye con `@[…](CLAUDE.md)` (una sola fuente). |
 
 Luego, una vez por repo: `/eng-context`. Y para Jira, agrega el MCP de Atlassian en el gestor de MCP de Antigravity (o usa texto libre).

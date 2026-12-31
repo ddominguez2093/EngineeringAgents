@@ -50,4 +50,7 @@ Solo hechos comprobados en el código, con rutas. Nada que el modelo ya sepa del
 stack: eso vive en los skills. Este archivo se lee en cada corrida, así que cada
 línea de más se paga siempre.
 
+Si existe `.agentflow/memory.md`, corre `.agentflow/memory.sh check` y corrige las rutas
+que se movieron; borra un recuerdo solo si lo que describe ya no existe. No copies recuerdos a `context.md`.
+
 Termina con un resumen de 5 líneas: stacks encontrados, nodos del grafo, qué verifica `verify.sh` y qué falta instalar.
