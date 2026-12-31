@@ -161,6 +161,24 @@ En las pruebas, Java, TypeScript, React y Swift se extraen completos. En Kotlin 
 la extracción es parcial (Dart solo clases; un archivo Kotlin válido salió con aviso
 de error de sintaxis), así que ahí el grafo orienta pero no reemplaza a Grep.
 
+## Memoria del proyecto
+Lo que respondes o decides en un ticket queda para los siguientes en `.agentflow/memory.md`,
+una línea por recuerdo. Va en el mismo PR que el código: ahí lo apruebas, corriges o borras.
+
+```
+- decision | ABC-12 | src/pagos/** | Los reembolsos son siempre totales: contabilidad no concilia parciales.
+```
+
+El flujo busca y escribe solo. A mano:
+
+```
+.agentflow/memory.sh find src/pagos/Refund.java reembolsos   # lo que aplica, máximo 10
+.agentflow/memory.sh check                                   # rutas que ya no existen
+```
+
+Si dos ramas agregan recuerdos, git puede marcar conflicto: conserva ambas líneas. La
+búsqueda es por ruta y palabra, no por significado.
+
 ## Ajustar la verificación
 `verify.sh` detecta el proyecto de los archivos tocados y corre sus comandos. Cuando
 no acierta (iOS siempre necesita esquema y destino), define los pasos en

@@ -22,6 +22,10 @@ mapa de un scout. Lee `.agentflow/context.md` si existe y el `CLAUDE.md` del pro
    a cambiar y lista en la subtask lo que dependa de ello (un resultado vacío se
    confirma con Grep). Para leer fragmentos usa `token-goat read <archivo>::<Símbolo>`
    si está instalado.
+   Con los archivos ya ubicados, corre `.agentflow/memory.sh find <archivos y lo que depende de ellos> <palabras del tema>`:
+   son decisiones de tickets anteriores. Copia al plan, con su id, solo las que apliquen
+   (el coder no ve la memoria) y no preguntes lo que ya responden. Si el pedido o el
+   código contradice una, dilo en PREGUNTAS o en la Decisión.
    Todo lo que el plan afirme del código (rutas, clases, métodos, comandos) lo
    viste en esta sesión; lo que no pudiste confirmar va a PREGUNTAS, no a la Decisión.
 4. **Decide la solución más adecuada a este proyecto**, no la más elegante: respeta
