@@ -45,10 +45,14 @@ cd "$ROOT" || exit 2
 OUT="graphify-out/graph.json"
 LOG="$ROOT/.agentflow/logs/graph.log"; mkdir -p "$(dirname "$LOG")"
 
-# El grafo es local: que no aparezca como archivo nuevo en git ni en verify.sh.
+# El grafo, los logs y los scripts copiados del plugin son locales: que no aparezcan
+# como archivos nuevos en git ni en verify.sh. Planes, context.md y verify.conf si se versionan.
 EXCLUDE="$(git rev-parse --git-path info/exclude 2>/dev/null || true)"
-if [ -n "$EXCLUDE" ] && ! grep -qxF 'graphify-out/' "$EXCLUDE" 2>/dev/null; then
-  mkdir -p "$(dirname "$EXCLUDE")" && echo 'graphify-out/' >> "$EXCLUDE"
+if [ -n "$EXCLUDE" ]; then
+  mkdir -p "$(dirname "$EXCLUDE")"
+  for p in 'graphify-out/' '.agentflow/logs/' '.agentflow/*.sh' '.agentflow/semgrep-flutter.yml'; do
+    grep -qxF "$p" "$EXCLUDE" 2>/dev/null || echo "$p" >> "$EXCLUDE"
+  done
 fi
 
 # Marca propia del estado del codigo (HEAD + cambios sin commit): graphify update
