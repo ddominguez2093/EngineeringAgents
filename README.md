@@ -176,4 +176,5 @@ Revisa qué correría con `.agentflow/verify.sh --list --all`.
 
 ## Más
 - Diseño y motivos: [`docs/AGENT_STRATEGY.md`](docs/AGENT_STRATEGY.md)
+- CI, seguridad y revisor de PR de este repo: [`docs/CI.md`](docs/CI.md)
 - Diagrama: [`docs/FLOW.mermaid`](docs/FLOW.mermaid)

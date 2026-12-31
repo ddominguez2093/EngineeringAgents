@@ -1,0 +1,52 @@
+# Valida y prueba los scripts del plugin. Ver docs/CI.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    name: Validar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar shellcheck y actionlint
+        run: |
+          .github/scripts/install-tool.sh \
+            https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz \
+            28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754 shellcheck-v0.12.0/shellcheck
+          .github/scripts/install-tool.sh \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 actionlint
+      - run: tests/lint.sh
+
+  probar:
+    name: Probar (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS trae bash 3.2 y herramientas BSD, donde se usa el plugin a diario.
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tests/hooks.sh
+      - run: tests/scripts.sh
+        if: ${{ !cancelled() }}
+      - run: tests/sync.sh
+        if: ${{ !cancelled() }}
