@@ -73,6 +73,19 @@ echo x > nuevo.txt
 has "graph: actualiza tras un cambio" 'actualizado' "$(PATH="$G:$PATH" bash "$S/graph.sh")"
 stub "$G" graphify 'exit 1'; git add . && git commit -qm nuevo
 PATH="$G:$PATH" bash "$S/graph.sh" >/dev/null; eq "graph: fallo sale 1" 1 $?
+# El LLM cae: sigue con solo codigo, avisa y reintenta hasta que vuelve.
+new_repo "$TMP/graph-llm"; cd "$TMP/graph-llm" || exit 1
+export GRAPHIFY_BACKEND=claude-cli
+stub "$G" graphify 'mkdir -p graphify-out; case "$*" in
+  "extract"*--code-only*|update*) echo "{\"nodes\":[1]}" > graphify-out/graph.json ;;
+  extract*) [ -z "${LLM_CAIDO:-}" ] || exit 1; echo "{\"nodes\":[1,2]}" > graphify-out/graph.json ;;
+esac'
+OUT="$(LLM_CAIDO=1 PATH="$G:$PATH" bash "$S/graph.sh")"; eq "graph: LLM caido sale 0" 0 $?
+has "graph: LLM caido avisa" 'AVISO: el LLM' "$OUT"
+has "graph: LLM caido usa solo codigo" '1 nodos — modo codigo' "$OUT"
+has "graph: reintenta la documentacion" 'actualizado — 2 nodos — modo completo' "$(PATH="$G:$PATH" bash "$S/graph.sh")"
+has "graph: al dia tras recuperarse" 'al dia' "$(PATH="$G:$PATH" bash "$S/graph.sh")"
+unset GRAPHIFY_BACKEND
 
 # --- version.sh (gh falla y curl responde segun $REMOTE)
 new_repo "$TMP/version"; cd "$TMP/version" || exit 1
