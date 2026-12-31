@@ -4,11 +4,14 @@
 Solo lee ~/.claude/projects; no usa red ni modelo. La salida son números, nombres de
 agente, ids de tarea y, con --detalle, rutas de archivo: nunca prompts ni código.
 
-  flow-metrics.py [--dias N] [--repo TEXTO] [--detalle] [--json]
+  flow-metrics.py [--dias N] [--repo TEXTO] [--sesiones] [--detalle] [--json]
+
+--sesiones mide sesiones completas, con o sin /eng-flow.
 
 Costo: equivalente a precio de lista de la API (dic. 2026); con un plan no es tu
-factura, sirve para comparar. Tiempo activo: descuenta la espera de tus mensajes, pero
-no la de los permisos, que el transcript no distingue de una herramienta lenta.
+factura, sirve para comparar. Tiempo activo: descuenta la espera de tus mensajes y
+respuestas, pero no la de los permisos, que el transcript no distingue de una
+herramienta lenta; por eso los huecos de más de 10 min se muestran aparte.
 """
 import argparse
 import collections
@@ -17,6 +20,7 @@ import glob
 import json
 import os
 import re
+import statistics
 
 # $/MTok: entrada, lectura de caché, salida. Escritura de caché: 1.25x (5 min) o 2x (1 h).
 PRICES = [
@@ -103,8 +107,32 @@ def tools(rows):
             for b in blocks(r) if b.get("type") == "tool_use"]
 
 
+def gaps(rows):
+    """Huecos en segundos entre mensajes, sin la espera de una respuesta tuya.
+
+    Solo mira user/assistant: al volver tú se escriben antes filas de otros tipos
+    (queue-operation...) que harían pasar la espera por trabajo.
+    """
+    rows = [r for r in rows if r.get("type") in ("user", "assistant")]
+    asks = {i for _, n, _, i in tools(rows) if n in ("AskUserQuestion", "ExitPlanMode")}
+    for a, b in zip(rows, rows[1:]):
+        if not is_human(b) and not any(x.get("tool_use_id") in asks for x in blocks(b)):
+            yield (b["_t"] - a["_t"]).total_seconds()
+
+
 def active_seconds(rows):
-    return sum((b["_t"] - a["_t"]).total_seconds() for a, b in zip(rows, rows[1:]) if not is_human(b))
+    return sum(gaps(rows))
+
+
+def median_context(rows):
+    seen = {}
+    for r in rows:
+        m = r.get("message") or {}
+        u = m.get("usage")
+        if r.get("type") == "assistant" and u and m.get("model") != "<synthetic>":
+            seen[m.get("id") or r.get("uuid")] = sum(u.get(k) or 0 for k in (
+                "input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+    return int(statistics.median(seen.values())) if seen else 0
 
 
 def subagents(session_path):
@@ -180,11 +208,13 @@ def measure(rows, subs, cmd, arg):
         flow = "¡MEZCLA de versiones!"
     subtasks = {m for r in rows for b in blocks(r) if b.get("type") == "tool_use"
                 and str((b.get("input") or {}).get("subagent_type", "")).split(":")[-1] == "coder"
-                for m in re.findall(r"subtask\W{0,3}(\d+)", str(b["input"].get("prompt", "")), re.I)[:1]}
+                for m in re.findall(r"(?:subtask|subtarea)\W{0,3}(\d+)", str(b["input"].get("prompt", "")), re.I)[:1]}
     return dict(
         id=(arg.split() or ["(sin id)"])[-1][:24] if len(arg.split()) <= 2 else "(descripción)",
         comando=cmd, inicio=rows[0]["_t"].isoformat(), flujo=flow,
         activo_min=round(active_seconds(rows) / 60, 1),
+        pausas_min=round(sum(g for g in gaps(rows) if g > 600) / 60, 1),
+        contexto_mediano=median_context(rows),
         reloj_min=round((rows[-1]["_t"] - rows[0]["_t"]).total_seconds() / 60, 1),
         usd=round(total["usd"], 3), turnos=total["turnos"],
         tokens={k: total[k] for k in ("entrada", "cache_w", "cache_r", "salida")},
@@ -196,8 +226,13 @@ def measure(rows, subs, cmd, arg):
         modelos_sin_precio=sorted(warn))
 
 
-def runs(path, since):
+def runs(path, since, whole=False):
     rows = load(path)
+    if whole:
+        if rows and rows[-1]["_t"] >= since and usage(rows)[0]["turnos"]:
+            cwd = next((r["cwd"] for r in rows if r.get("cwd")), "?")
+            yield dict(measure(rows, subagents(path), "sesión", os.path.basename(path)[:8]), proyecto=os.path.basename(cwd))
+        return
     marks = []
     for i, r in enumerate(rows):
         if r.get("type") == "user" and not r.get("isSidechain"):
@@ -225,8 +260,9 @@ def runs(path, since):
 def show(r, detail):
     t = r["tokens"]
     print(f"\n{r['proyecto']} · /{r['comando']} {r['id']} · {r['inicio'][:16]} UTC · flujo {r['flujo']}")
-    print(f"  {r['activo_min']} min activos ({r['reloj_min']} de reloj) · US${r['usd']:.2f} equiv. · "
+    print(f"  {r['activo_min']} min activos ({r['pausas_min']} en huecos de más de 10 min; {r['reloj_min']} de reloj) · US${r['usd']:.2f} equiv. · "
           f"{r['turnos']} turnos · salida {t['salida']:,} · caché escrita {t['cache_w']:,} · leída {t['cache_r']:,}")
+    print(f"  contexto por turno (mediana) {r['contexto_mediano']:,} tokens")
     print(f"  verify.sh {r['verify']} · pruebas directas {r['pruebas_directas']} · state.sh {r['llamadas_state']} · "
           f"coder {r['coder_veces']} veces para {r['subtasks_vistas'] or '?'} subtasks · {r['relecturas']} relecturas entre agentes")
     print(f"  {'etapa':<20}{'veces':>6}{'turnos':>8}{'min':>7}{'salida':>10}{'caché esc.':>12}{'US$':>8}{'%':>5}  modelo")
@@ -248,6 +284,7 @@ def main():
     ap.add_argument("--dias", type=int, default=30)
     ap.add_argument("--repo", default="", help="solo proyectos cuya ruta contenga este texto")
     ap.add_argument("--detalle", action="store_true", help="incluye rutas de los archivos más releídos")
+    ap.add_argument("--sesiones", action="store_true", help="mide sesiones completas, no solo /eng-flow")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--dir", default=os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), "projects"))
     a = ap.parse_args()
@@ -257,7 +294,7 @@ def main():
         if os.path.basename(p).startswith("agent-") or a.repo.lower() not in p.lower():
             continue
         if os.path.getmtime(p) >= since.timestamp():
-            out += runs(p, since)
+            out += runs(p, since, a.sesiones)
     out.sort(key=lambda r: r["inicio"])
     if a.json:
         for r in out:
@@ -270,8 +307,8 @@ def main():
     for r in out:
         show(r, a.detalle)
     if len(out) > 1:
-        mid = lambda k: sorted(r[k] for r in out)[len(out) // 2]
-        print(f"\n{len(out)} corridas · mediana: {mid('activo_min')} min activos, US${mid('usd'):.2f} equiv., {mid('turnos')} turnos")
+        mid = lambda k: statistics.median(r[k] for r in out)
+        print(f"\n{len(out)} corridas · mediana: {mid('activo_min'):.1f} min activos, US${mid('usd'):.2f} equiv., {mid('turnos'):.0f} turnos")
 
 
 if __name__ == "__main__":
