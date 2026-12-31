@@ -94,9 +94,9 @@ has "memory: corchetes literales" 'ABC-13' "$(bash "$M" find 'src/app/[id]/page.
 has "memory: palabra sin acento y en plural" 'ABC-13' "$(bash "$M" find 'paginas del sitio')"
 has "memory: funciona desde una subcarpeta" 'ABC-12' "$(cd src && bash "$M" find reembolso)"
 has "memory: no duplica" 'ya estaba' "$(bash "$M" add decision ABC-20 '*' 'fechas en utc')"
-for bad in "nota X-1 * t" "decision ../x * t" "decision X-1 ../fuera t" "decision X-1 /etc t" "decision X-1 *"; do
+for caso in "nota X-1 * t" "decision ../x * t" "decision X-1 ../fuera t" "decision X-1 /etc t" "decision X-1 *"; do
   set -f; # shellcheck disable=SC2086
-  bash "$M" add $bad 2>/dev/null; eq "memory: rechaza «$bad»" 2 $?; set +f
+  bash "$M" add $caso 2>/dev/null; eq "memory: rechaza «${caso}»" 2 $?; set +f
 done
 bash "$M" add decision X-1 '*' "$(printf '%0301d' 0)" 2>/dev/null; eq "memory: rechaza texto largo" 2 $?
 bash "$M" add decision X-2 '*' 'dos
