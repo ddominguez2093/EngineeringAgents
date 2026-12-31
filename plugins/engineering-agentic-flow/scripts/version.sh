@@ -74,12 +74,12 @@ fi
 if [ -z "$RAW" ] && command -v curl >/dev/null 2>&1; then
   RAW="$(curl -fsSL "https://raw.githubusercontent.com/$REPO/main/$PLUGIN_PATH/.claude-plugin/plugin.json" 2>/dev/null || true)"
 fi
-if ! printf '%s' "$REMOTE_SHA" | grep -qE '^[0-9a-f]{40}$' && command -v curl >/dev/null 2>&1; then
+if ! grep -qE '^[0-9a-f]{40}$' <<< "$REMOTE_SHA" && command -v curl >/dev/null 2>&1; then
   REMOTE_SHA="$(curl -fsSL -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$REPO/commits/main" 2>/dev/null || true)"
 fi
 # Solo se acepta un SHA completo; cualquier otra cosa (un error de la API) se descarta.
-printf '%s' "$REMOTE_SHA" | grep -qE '^[0-9a-f]{40}$' || REMOTE_SHA=""
-printf '%s' "$RAW" | grep -q '"version"' || RAW=""
+grep -qE '^[0-9a-f]{40}$' <<< "$REMOTE_SHA" || REMOTE_SHA=""
+grep -q '"version"' <<< "$RAW" || RAW=""
 [ -n "$RAW" ] && REMOTE_VER="$(printf '%s' "$RAW" | ver_of)"
 
 short() { printf '%s' "${1:0:7}"; }

@@ -51,7 +51,7 @@ RULES=""
 for c in "$HERE/semgrep-flutter.yml" "$HERE/../security/semgrep-flutter.yml"; do
   [ -f "$c" ] && { RULES="$c"; break; }
 done
-if [ -n "$RULES" ] && git ls-files '*.dart' | grep -q .; then SEMGREP_ARGS+=(--config "$RULES"); fi
+if [ -n "$RULES" ] && [ -n "$(git ls-files '*.dart')" ]; then SEMGREP_ARGS+=(--config "$RULES"); fi
 [ -n "$BASE" ] && SEMGREP_ARGS+=(--baseline-commit "$(git merge-base "$BASE" HEAD 2>/dev/null || echo "$BASE")")
 run semgrep semgrep "${SEMGREP_ARGS[@]}"
 
