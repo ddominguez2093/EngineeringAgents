@@ -1,0 +1,37 @@
+# Escaneo de cada PR con el mismo scan.sh que usa el plugin: secretos (gitleaks),
+# SAST (semgrep) y dependencias (trivy). No usa secretos, asi que tambien corre en forks.
+name: Seguridad
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seguridad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  escanear:
+    name: Escanear
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks revisa cada commit del PR
+          persist-credentials: false
+      - name: Instalar escaneres
+        run: |
+          .github/scripts/install-tool.sh \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb gitleaks
+          .github/scripts/install-tool.sh \
+            https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz \
+            c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6 trivy
+          pipx install semgrep==1.190.0
+      - name: Escanear el cambio
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: plugins/engineering-agentic-flow/scripts/scan.sh "$BASE_SHA"

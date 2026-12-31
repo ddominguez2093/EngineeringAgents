@@ -18,6 +18,7 @@ son los prompts, los skills y unos pocos scripts. (`CLAUDE.md` solo importa este
 - `hooks/security-check.sh` — guardrail PreToolUse; entiende el formato de Claude Code y el de Antigravity.
 - `hooks/claude-hook-adapter.sh` — corre en Antigravity un hook de Claude Code tal cual.
 - `/scripts/sync-antigravity.sh` (raíz del repo) — genera `.agents/` en otro repo a partir del plugin. Ver `docs/ANTIGRAVITY.md`.
+- `tests/` y `.github/workflows/` — pruebas, escaneo y revisor de PR. Ver `docs/CI.md`.
 
 ## Reglas al editar
 - Cada línea de un agente, comando o skill se paga en cada corrida. Agrega solo lo
@@ -30,8 +31,7 @@ son los prompts, los skills y unos pocos scripts. (`CLAUDE.md` solo importa este
   modelo debe poder continuar. Toda etapa nueva actualiza `state.sh`.
 - No pongas en un agente o comando nada que solo exista en Claude Code sin decirlo: el
   generador sabe traducir `Read/Grep/Glob/Edit/Write/Bash/Skill`, `model` y `$ARGUMENTS`.
-- Tras tocar un script o el hook, pruébalo: `bash -n`, y `verify.sh --list --all` en un repo real.
-  Si es el hook, corre también `tests/security-check.test.sh`.
+- Tras tocar un script o el hook, pruébalo: `tests/*.sh`, y `verify.sh --list --all` en un repo real.
   Tras tocar el generador, corre `scripts/sync-antigravity.sh --dry-run <repo>`.
 - Cada release cambia `version` en `plugin.json`; sin eso Claude Code no baja los commits.
 

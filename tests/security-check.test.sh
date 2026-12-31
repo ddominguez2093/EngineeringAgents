@@ -29,6 +29,7 @@ ORIG_PATH="$PATH"; TMP="$(mktemp -d)"; trap 'PATH="$ORIG_PATH"; rm -rf "$TMP"' E
 mkdir "$TMP/nojq"
 for c in bash cat grep awk tr dirname mkdir sed; do ln -s "$(command -v "$c")" "$TMP/nojq/$c"; done
 printf '#!/bin/sh\nexec "%s" "$@"\n' "$PY" > "$TMP/nojq/python3"; chmod +x "$TMP/nojq/python3"
+# shellcheck disable=SC2123  # se reemplaza a proposito
 if [ "$VARIANT" = nojq ]; then PATH="$TMP/nojq"; fi
 
 report() { # ok|no, descripcion
@@ -163,7 +164,7 @@ done
 # --- 3. Todos los carriles pasan por los escaneres (el guardian corre scan.sh)
 for lane in rápido estándar profundo; do
   body="$(awk -v h="## Carril $lane" '$0 == h {on=1; next} /^## /{on=0} on' "$PLUGIN/commands/eng-flow.md")"
-  printf '%s' "$body" | grep -qE 'scan\.sh|`guardian`' && report ok || report no "el carril $lane no corre scan.sh"
+  grep -qE 'scan\.sh|`guardian`' <<< "$body" && report ok || report no "el carril $lane no corre scan.sh"
 done
 
 echo "[$VARIANT] $PASS pasan, $FAIL fallan"

@@ -103,12 +103,14 @@ fi
 
 # Archivos de secretos, por nombre de archivo o carpeta. No se bloquea codigo
 # fuente que solo mencione "credentials" en su nombre (CredentialsRepository.kt).
+# Las comparaciones usan <<< y no una tuberia: con pipefail, `grep -q` corta la tuberia al
+# encontrar algo y un texto largo se tomaria como "no coincide", o sea, permitido.
 SECRET_RE='(^|/)(\.env(\.[^/]*)?|id_(rsa|dsa|ecdsa|ed25519)|[^/]*\.(pem|key|p12|pfx|jks|keystore|mobileprovision)|credentials(\.json)?|secrets?\.(json|ya?ml|properties)|google-services\.json|GoogleService-Info\.plist|\.netrc|\.npmrc)$|(^|/)\.(aws|ssh|gnupg)/'
 ALLOW_RE='(^|/)\.env\.(example|sample|template|dist)$'
 
 is_secret() {
-  if printf '%s' "$1" | grep -qE "$ALLOW_RE"; then return 1; fi
-  printf '%s' "$1" | grep -qE "$SECRET_RE"
+  if grep -qE "$ALLOW_RE" <<< "$1"; then return 1; fi
+  grep -qE "$SECRET_RE" <<< "$1"
 }
 
 # rm recursivo cuyo objetivo es la raiz o el home (con o sin comillas, con o sin /*).
@@ -249,21 +251,21 @@ inspect_command() {
 case "$TOOL" in
   Bash)
     CMD="$(field tool_input.command toolCall.args.CommandLine)"
-    if printf '%s' "$CMD" | grep -qE "$RM_RE"; then
+    if grep -qE "$RM_RE" <<< "$CMD"; then
       deny "Comando destructivo bloqueado (rm recursivo sobre / o el home). Requiere aprobacion humana."
     fi
-    if printf '%s' "$CMD" | grep -qE '\b(curl|wget)\b[^|]*\|[[:space:]]*(sudo[[:space:]]+)?(sh|bash|zsh)\b'; then
+    if grep -qE '\b(curl|wget)\b[^|]*\|[[:space:]]*(sudo[[:space:]]+)?(sh|bash|zsh)\b' <<< "$CMD"; then
       deny "Descarga y ejecucion directa (curl | sh) bloqueada."
     fi
-    if printf '%s' "$CMD" | grep -qE 'git[[:space:]]+push\b.*(--force|[[:space:]]-f\b)' \
-       && printf '%s' "$CMD" | grep -qE '\b(main|master|develop)\b'; then
+    if grep -qE 'git[[:space:]]+push\b.*(--force|[[:space:]]-f\b)' <<< "$CMD" \
+       && grep -qE '\b(main|master|develop)\b' <<< "$CMD"; then
       deny "Force-push a main/master/develop bloqueado."
     fi
     FOUND="$(printf '%s' "$CMD" | inspect_command)"
-    if printf '%s\n' "$FOUND" | grep -qE '^F (main|master|develop)$'; then
+    if grep -qE '^F (main|master|develop)$' <<< "$FOUND"; then
       deny "Force-push a main/master/develop bloqueado."
     fi
-    if printf '%s\n' "$FOUND" | grep -qE '^F \?$'; then
+    if grep -qE '^F \?$' <<< "$FOUND"; then
       deny "Force-push sin rama explicita bloqueado: podria caer en main. Nombra la rama: git push --force-with-lease origin feature/<id>."
     fi
     while IFS= read -r FILE; do
@@ -272,7 +274,7 @@ case "$TOOL" in
         deny "Lectura de archivo de secretos bloqueada ($FILE). Los agentes no leen credenciales."
       fi
     done <<< "$(printf '%s\n' "$FOUND" | sed -n 's/^R //p')"
-    if printf '%s' "$CMD" | grep -qE '\b(chmod|chown)[[:space:]]+-R[[:space:]]+777'; then
+    if grep -qE '\b(chmod|chown)[[:space:]]+-R[[:space:]]+777' <<< "$CMD"; then
       deny "Permisos 777 recursivos bloqueados."
     fi
     ;;
